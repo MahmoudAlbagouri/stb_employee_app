@@ -26,7 +26,11 @@ class LiveClient {
       AuthInterceptor(sessions, TokenRefresher(sessions, Dio(options)), dio),
     );
     api = ApiClient(dio);
-    auth = AuthRepositoryImpl(api, sessions, AccessSync(sessions, api)..start());
+    auth = AuthRepositoryImpl(
+      api,
+      sessions,
+      AccessSync(sessions, api)..start(),
+    );
   }
 
   late final SessionManager sessions;

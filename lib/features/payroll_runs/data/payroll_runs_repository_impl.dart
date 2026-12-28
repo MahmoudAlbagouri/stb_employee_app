@@ -2,6 +2,7 @@ import 'package:decimal/decimal.dart';
 import 'package:stb_core/network/api_client.dart';
 import 'package:stb_core/utils/json.dart';
 
+import '../domain/payroll_review.dart';
 import '../domain/payroll_run.dart';
 
 class PayrollRunsRepositoryImpl implements PayrollRunsRepository {
@@ -20,7 +21,6 @@ class PayrollRunsRepositoryImpl implements PayrollRunsRepository {
     'settlementsAmount',
     'eosAmount',
   ];
-  // ما صُرف مسبقاً خارج المسير يظهر في القسيمة ثم يُخصم من الصافي
   static const _deductions = [
     'insuranceDeduction',
     'incomeTax',
@@ -31,6 +31,9 @@ class PayrollRunsRepositoryImpl implements PayrollRunsRepository {
     'absenceDeduction',
     'lateDeduction',
     'otherDeductions',
+  ];
+  // استلمه الموظف خارج المسير: يخرج من الصافي ولا يُسمى خصماً
+  static const _prepaid = [
     'prepaidBonuses',
     'prepaidSettlements',
     'prepaidEos',
@@ -50,6 +53,10 @@ class PayrollRunsRepositoryImpl implements PayrollRunsRepository {
       ..sort((a, b) => b.net.compareTo(a.net));
     return PayrollRunDetail(run: _run(json), lines: lines);
   }
+
+  @override
+  Future<PayrollReview> review(String id) async =>
+      parsePayrollReview(await _api.getMap('/payroll/$id/review'));
 
   @override
   Future<String> prepare({required int month, required int year}) async {
@@ -94,9 +101,53 @@ class PayrollRunsRepositoryImpl implements PayrollRunsRepository {
       allowances: _sum(json, _allowances),
       additions: _sum(json, _additions),
       deductions: _sum(json, _deductions),
+      prepaid: _sum(json, _prepaid),
       net: json.money('netSalary'),
       absenceDays: json.integer('absenceDays'),
       lateMinutes: json.integer('lateMinutes'),
     );
   }
+}
+
+PayrollReview parsePayrollReview(JsonMap json) {
+  final previous = json.mapOrNull('previous');
+  final pending = json.obj('pending');
+  return PayrollReview(
+    previousNet: previous?.money('net'),
+    difference: previous == null
+        ? null
+        : json.money('net') - previous.money('net'),
+    changes: [
+      for (final change in json.mapList('changes'))
+        PayrollChange(
+          name: change.str('name', 'موظف'),
+          kind: switch (change.str('kind')) {
+            'up' => PayrollChangeKind.up,
+            'new' => PayrollChangeKind.joined,
+            'left' => PayrollChangeKind.left,
+            _ => PayrollChangeKind.down,
+          },
+          difference: change.money('difference'),
+          reasons: [
+            for (final reason in change.mapList('reasons')) reason.str('label'),
+          ],
+        ),
+    ],
+    issues: [
+      for (final issue in json.mapList('issues'))
+        PayrollIssue(
+          name: issue.str('name', 'موظف'),
+          detail: issue.str('detail'),
+          severity:
+              IssueSeverity.values.asNameMap()[issue.str('severity')] ??
+              IssueSeverity.info,
+        ),
+    ],
+    outside: [for (final person in json.mapList('outside')) person.str('name')],
+    pendingRequests: [
+      'leaves',
+      'bonuses',
+      'deductions',
+    ].fold(0, (sum, key) => sum + pending.integer(key)),
+  );
 }

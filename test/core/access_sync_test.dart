@@ -63,22 +63,25 @@ void main() {
   });
 
   group('SessionManager and the access snapshot', () {
-    test('a thin token carries identity only, until the snapshot arrives', () async {
-      var stale = 0;
-      sessions.accessStale.listen((_) => stale++);
+    test(
+      'a thin token carries identity only, until the snapshot arrives',
+      () async {
+        var stale = 0;
+        sessions.accessStale.listen((_) => stale++);
 
-      await sessions.establish(tokensFor('u1'));
-      await pumpEventQueue();
-      expect(sessions.current!.permissions, isEmpty);
-      expect(sessions.current!.accessVersion, isNull);
-      expect(stale, 1);
+        await sessions.establish(tokensFor('u1'));
+        await pumpEventQueue();
+        expect(sessions.current!.permissions, isEmpty);
+        expect(sessions.current!.accessVersion, isNull);
+        expect(stale, 1);
 
-      await sessions.applySnapshot(snapshotFor('u1'));
-      expect(sessions.current!.permissions, {'view_leaves'});
-      expect(sessions.current!.accessVersion, 'v1');
-      expect(sessions.current!.currency, 'SAR');
-      expect(storage.value, isNotNull);
-    });
+        await sessions.applySnapshot(snapshotFor('u1'));
+        expect(sessions.current!.permissions, {'view_leaves'});
+        expect(sessions.current!.accessVersion, 'v1');
+        expect(sessions.current!.currency, 'SAR');
+        expect(storage.value, isNotNull);
+      },
+    );
 
     test('a refresh for the same user keeps the permissions it knew', () async {
       await sessions.establish(tokensFor('u1'));
@@ -115,22 +118,25 @@ void main() {
       expect(session.accessVersion, 'v1');
     });
 
-    test('a changed access version asks for a new snapshot; the same one does not', () async {
-      await sessions.establish(tokensFor('u1'));
-      await sessions.applySnapshot(snapshotFor('u1'));
-      var stale = 0;
-      sessions.accessStale.listen((_) => stale++);
+    test(
+      'a changed access version asks for a new snapshot; the same one does not',
+      () async {
+        await sessions.establish(tokensFor('u1'));
+        await sessions.applySnapshot(snapshotFor('u1'));
+        var stale = 0;
+        sessions.accessStale.listen((_) => stale++);
 
-      sessions
-        ..noteAccessVersion('v1')
-        ..noteAccessVersion(null);
-      await pumpEventQueue();
-      expect(stale, 0);
+        sessions
+          ..noteAccessVersion('v1')
+          ..noteAccessVersion(null);
+        await pumpEventQueue();
+        expect(stale, 0);
 
-      sessions.noteAccessVersion('v2');
-      await pumpEventQueue();
-      expect(stale, 1);
-    });
+        sessions.noteAccessVersion('v2');
+        await pumpEventQueue();
+        expect(stale, 1);
+      },
+    );
 
     test('logging out clears the saved snapshot', () async {
       await sessions.establish(tokensFor('u1'));
@@ -190,19 +196,22 @@ void main() {
       sync = AccessSync(sessions, api)..start();
     });
 
-    test('loads the snapshot after login, and again when a reply says it changed', () async {
-      await sessions.establish(tokensFor('u1'));
-      await sync.load();
-      expect(sessions.current!.accessVersion, 'v1');
+    test(
+      'loads the snapshot after login, and again when a reply says it changed',
+      () async {
+        await sessions.establish(tokensFor('u1'));
+        await sync.load();
+        expect(sessions.current!.accessVersion, 'v1');
 
-      // المدير غيّر الدور: أول رد يحمل البصمة الجديدة
-      serverVersion = 'v2';
-      await api.getMap('/x');
-      await pumpEventQueue();
-      await sync.load();
-      expect(sessions.current!.permissions, contains('approve_leave'));
-      expect(sessions.current!.accessVersion, 'v2');
-    });
+        // المدير غيّر الدور: أول رد يحمل البصمة الجديدة
+        serverVersion = 'v2';
+        await api.getMap('/x');
+        await pumpEventQueue();
+        await sync.load();
+        expect(sessions.current!.permissions, contains('approve_leave'));
+        expect(sessions.current!.accessVersion, 'v2');
+      },
+    );
 
     test('offline it keeps what it knew', () async {
       await sessions.establish(tokensFor('u1'));

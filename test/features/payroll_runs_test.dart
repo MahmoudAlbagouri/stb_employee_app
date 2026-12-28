@@ -8,6 +8,8 @@ import 'package:stb_core/format/company_format.dart';
 import 'package:stb_core/theme/stb_theme.dart';
 import 'package:stp_employee/core/access/capabilities.dart';
 import 'package:stp_employee/core/device/device_auth.dart';
+import 'package:stp_employee/features/payroll_runs/data/payroll_runs_repository_impl.dart';
+import 'package:stp_employee/features/payroll_runs/domain/payroll_review.dart';
 import 'package:stp_employee/features/payroll_runs/domain/payroll_run.dart';
 import 'package:stp_employee/features/payroll_runs/presentation/pages/payroll_run_page.dart';
 import 'package:timezone/data/latest_10y.dart' as timezones;
@@ -30,6 +32,17 @@ class _Repository implements PayrollRunsRepository {
       isDisbursed: paid,
     ),
     lines: const [],
+  );
+
+  @override
+  Future<PayrollReview> review(String id) async => const PayrollReview(
+    issues: [
+      PayrollIssue(
+        name: 'سالم',
+        detail: 'لا راتب مسجل له',
+        severity: IssueSeverity.danger,
+      ),
+    ],
   );
 
   @override
@@ -99,6 +112,8 @@ void main() {
   }
 
   Future<void> disburse(WidgetTester tester) async {
+    await tester.ensureVisible(find.text('تأكيد الصرف'));
+    await tester.pump();
     await tester.tap(find.text('تأكيد الصرف'));
     for (var i = 0; i < 6; i++) {
       await tester.pump(const Duration(milliseconds: 100));
@@ -133,5 +148,55 @@ void main() {
     // بعد الصرف لا زر صرف ولا حذف
     expect(find.text('تأكيد الصرف'), findsNothing);
     expect(find.text('حذف المسودة لإعادة إعدادها'), findsNothing);
+  });
+
+  testWidgets('what needs a look is shown, and named before paying', (
+    tester,
+  ) async {
+    await openDraft(tester, _DeviceAuth(false));
+
+    expect(find.text('سالم'), findsOneWidget);
+    expect(find.text('لا راتب مسجل له'), findsOneWidget);
+
+    await tester.ensureVisible(find.text('تأكيد الصرف'));
+    await tester.pump();
+    await tester.tap(find.text('تأكيد الصرف'));
+    for (var i = 0; i < 6; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(find.textContaining('يحتاج حلاً قبل الصرف'), findsOneWidget);
+    expect(repository.disbursed, 0);
+  });
+
+  test('the review compares with last month', () {
+    final review = parsePayrollReview(const {
+      'previous': {'month': 9, 'year': 2026, 'net': 1000, 'count': 2},
+      'net': 1250.5,
+      'changes': [
+        {
+          'name': 'علي',
+          'kind': 'up',
+          'difference': 250.5,
+          'reasons': [
+            {'label': 'المكافآت', 'amount': 250.5},
+          ],
+        },
+        {'name': 'منى', 'kind': 'left', 'difference': -500, 'reasons': []},
+      ],
+      'issues': [
+        {'name': 'علي', 'severity': 'warning', 'detail': 'بلا حساب'},
+      ],
+      'outside': [
+        {'name': 'سالم'},
+      ],
+      'pending': {'leaves': 1, 'bonuses': 2, 'deductions': 0},
+    });
+    expect(review.difference, Decimal.parse('250.5'));
+    expect(review.changes.first.reasons, ['المكافآت']);
+    expect(review.changes.last.kind, PayrollChangeKind.left);
+    expect(review.blockers, 0);
+    expect(review.outside, ['سالم']);
+    expect(review.pendingRequests, 3);
+    expect(parsePayrollReview(const {}).difference, isNull);
   });
 }

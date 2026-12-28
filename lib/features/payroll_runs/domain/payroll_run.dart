@@ -1,6 +1,8 @@
 import 'package:decimal/decimal.dart';
 import 'package:equatable/equatable.dart';
 
+import 'payroll_review.dart';
+
 /// مسير شهر للشركة كلها: مسودة بلا أثر، ثم يُؤكَّد صرفه مرة واحدة.
 class PayrollRun extends Equatable {
   const PayrollRun({
@@ -38,6 +40,7 @@ class PayrollLine extends Equatable {
     required this.additions,
     required this.deductions,
     required this.net,
+    required this.prepaid,
     this.employeeCode,
     this.department,
     this.absenceDays = 0,
@@ -55,8 +58,11 @@ class PayrollLine extends Equatable {
   /// الإضافي والمكافآت والتسويات ونهاية الخدمة
   final Decimal additions;
 
-  /// القروض والسلف والغياب والتأخير والإجازة غير المدفوعة وما صُرف مسبقاً
+  /// القروض والسلف والغياب والتأخير والإجازة غير المدفوعة
   final Decimal deductions;
+
+  /// استلمه قبل المسير: يخرج من الصافي وليس خصماً عليه
+  final Decimal prepaid;
   final Decimal net;
   final int absenceDays;
   final int lateMinutes;
@@ -78,6 +84,9 @@ abstract interface class PayrollRunsRepository {
   Future<List<PayrollRun>> runs();
 
   Future<PayrollRunDetail> run(String id);
+
+  /// مراجعة المسودة قبل صرفها.
+  Future<PayrollReview> review(String id);
 
   /// مسودة شهر: لا يُعدّ لشهر مستقبلي ولا يتكرر لنفس الشهر.
   Future<String> prepare({required int month, required int year});

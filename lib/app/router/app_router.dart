@@ -18,8 +18,11 @@ import '../../features/custody/presentation/pages/my_custody_page.dart';
 import '../../features/dashboard/presentation/pages/dashboard_page.dart';
 import '../../features/delegations/presentation/pages/delegations_page.dart';
 import '../../features/employees/domain/employee_ref.dart';
+import '../../features/employees/presentation/employee_file_page.dart';
+import '../../features/employees/presentation/employees_page.dart';
 import '../../features/expenses/presentation/pages/new_expense_page.dart';
 import '../../features/home/presentation/pages/home_page.dart';
+import '../../features/hr_followup/presentation/hr_followup_page.dart';
 import '../../features/hr_letters/presentation/pages/letter_page.dart';
 import '../../features/hr_letters/presentation/pages/my_letters_page.dart';
 import '../../features/management/presentation/management_page.dart';
@@ -192,6 +195,17 @@ GoRouter buildRouter(AuthBloc authBloc) => GoRouter(
       (state) => OrgChartPage(focusId: state.uri.queryParameters['open']),
     ),
     _sessionPage(AppRoutes.dashboard, (_) => const DashboardPage()),
+    _sessionPage(AppRoutes.hrFollowup, (_) => const HrFollowupPage()),
+    _sessionPage(
+      AppRoutes.employees,
+      (_) => const EmployeesPage(),
+      routes: [
+        _sessionPage(
+          ':id',
+          (state) => EmployeeFilePage(id: state.pathParameters['id']!),
+        ),
+      ],
+    ),
     _sessionPage(
       AppRoutes.payrollRuns,
       (_) => const PayrollRunsPage(),

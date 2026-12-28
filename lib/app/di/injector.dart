@@ -28,6 +28,7 @@ import '../../features/delegations/delegations_module.dart';
 import '../../features/employees/employees_module.dart';
 import '../../features/expenses/expenses_module.dart';
 import '../../features/files/files_module.dart';
+import '../../features/hr_followup/hr_followup_module.dart';
 import '../../features/hr_letters/hr_letters_module.dart';
 import '../../features/messages/messages_module.dart';
 import '../../features/notifications/notifications_module.dart';
@@ -63,6 +64,7 @@ Future<void> configureDependencies() async {
   registerExpensesModule(getIt);
   registerFilesModule(getIt);
   registerEmployeesModule(getIt);
+  registerHrFollowupModule(getIt);
   registerDelegationsModule(getIt);
   registerCustodyModule(getIt);
   registerHrLettersModule(getIt);

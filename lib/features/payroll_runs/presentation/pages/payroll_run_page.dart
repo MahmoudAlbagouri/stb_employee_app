@@ -12,6 +12,7 @@ import '../../../../core/access/capabilities.dart';
 import '../../../../core/device/device_auth.dart';
 import '../../domain/payroll_run.dart';
 import '../cubit/payroll_runs_cubits.dart';
+import '../widgets/payroll_review_card.dart';
 import '../widgets/payroll_widgets.dart';
 
 class PayrollRunPage extends StatelessWidget {
@@ -23,6 +24,8 @@ class PayrollRunPage extends StatelessWidget {
   Widget build(BuildContext context) => MultiBlocProvider(
     providers: [
       BlocProvider(create: (_) => PayrollRunCubit(getIt(), id)..load()),
+      // كسول: لا يُطلب إلا لمسودة تعرض مراجعتها
+      BlocProvider(create: (_) => PayrollReviewCubit(getIt(), id)..load()),
       BlocProvider(create: (_) => SubmitCubit()),
     ],
     child: Scaffold(
@@ -46,12 +49,15 @@ class _RunBody extends StatelessWidget {
     final submit = context.read<SubmitCubit>();
     final cubit = context.read<PayrollRunCubit>();
     final month = fmt.month(_run.month, _run.year);
+    final blockers =
+        context.read<PayrollReviewCubit>().state.dataOrNull?.blockers ?? 0;
 
     final confirmed = await showConfirmSheet(
       context,
       title: 'تأكيد صرف رواتب $month',
       message:
           '${_run.employees} موظف بصافي ${fmt.money(_run.totalNet)}.\n'
+          '${blockers > 0 ? 'في المراجعة $blockers يحتاج حلاً قبل الصرف.\n' : ''}'
           'تُرقَّم أقساط القروض والخصومات ويُقفل المسير، ولا رجوع بعد التأكيد.',
       confirmLabel: 'تأكيد الصرف',
       confirmVariant: StbButtonVariant.success,
@@ -119,6 +125,11 @@ class _RunBody extends StatelessWidget {
               padding: const EdgeInsets.only(top: StbSpace.s3),
               child: PayrollSummaryCard(run: _run),
             ),
+            if (isDraft)
+              const Padding(
+                padding: EdgeInsets.only(top: StbSpace.s3),
+                child: PayrollReviewCard(),
+              ),
             if (isDraft && capabilities.preparesPayroll)
               Padding(
                 padding: const EdgeInsets.only(top: StbSpace.s4),

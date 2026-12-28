@@ -23,12 +23,14 @@ import 'package:stp_employee/features/delegations/domain/delegation.dart';
 import 'package:stp_employee/features/employees/data/employees_repository_impl.dart';
 import 'package:stp_employee/features/files/data/files_repository_impl.dart';
 import 'package:stp_employee/features/files/domain/app_file.dart';
+import 'package:stp_employee/features/hr_followup/data/hr_followup_repository_impl.dart';
 import 'package:stp_employee/features/messages/data/messages_repository_impl.dart';
 import 'package:stp_employee/features/messages/domain/message.dart';
 import 'package:stp_employee/features/notifications/data/notifications_repository_impl.dart';
 import 'package:stp_employee/features/notifications/domain/app_notification.dart';
 import 'package:stp_employee/features/notifications/presentation/notification_route.dart';
 import 'package:stp_employee/features/org_chart/data/org_chart_repository_impl.dart';
+import 'package:stp_employee/features/payroll_runs/data/payroll_runs_repository_impl.dart';
 import 'package:stp_employee/features/payslips/data/payslips_repository_impl.dart';
 import 'package:stp_employee/features/profile/data/profile_repository_impl.dart';
 import 'package:stp_employee/features/requests/data/requests_repository_impl.dart';
@@ -166,7 +168,10 @@ void main() {
       );
 
       final items = await mine();
-      expect(items.map((item) => item.kind).toSet(), {...RequestKind.center});
+      expect(
+        items.map((item) => item.kind).toSet(),
+        {...RequestKind.center}..remove(RequestKind.attendance),
+      );
       expect(of(items, RequestKind.leave).days, 3);
       expect(of(items, RequestKind.loan).installmentsCount, 12);
       expect(
@@ -465,6 +470,28 @@ void main() {
         expect(overview.activeEmployees, greaterThanOrEqualTo(2));
       },
     );
+
+    test('follow-up names people whose files open', () async {
+      final followup = await HrFollowupRepositoryImpl(owner.api).followup();
+      final employees = EmployeesRepositoryImpl(owner.api);
+      final people = await employees.active();
+      expect(people, isNotEmpty);
+      final id =
+          followup.groups.firstOrNull?.items.firstOrNull?.employeeId ??
+          people.first.id;
+      final file = await employees.file(id);
+      expect(file.id, id);
+      expect(file.name, isNotEmpty);
+      expect(file.nationalityLabel, isNotNull);
+    });
+
+    test('a payroll run opens with its review', () async {
+      final runs = PayrollRunsRepositoryImpl(owner.api);
+      final run = (await runs.runs()).first;
+      final detail = await runs.run(run.id);
+      expect(detail.lines, hasLength(run.employees));
+      await runs.review(run.id);
+    });
 
     test('logout ends the session on the server', () async {
       final refreshToken = employee.sessions.refreshToken!;

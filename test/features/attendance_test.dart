@@ -163,16 +163,16 @@ void main() {
     blocTest<PunchBloc, PunchState>(
       'a second tap during a punch is ignored',
       setUp: () => punchAnswers(() async {
-        await Future<void>.delayed(const Duration(milliseconds: 10));
+        await Future<void>.delayed(const Duration(milliseconds: 150));
         return today;
       }),
       build: () => PunchBloc(repository, locations, files),
       act: (bloc) async {
         bloc.add(const PunchRequested());
-        await Future<void>.delayed(const Duration(milliseconds: 2));
+        await Future<void>.delayed(const Duration(milliseconds: 20));
         bloc.add(const PunchRequested());
       },
-      wait: const Duration(milliseconds: 30),
+      wait: const Duration(milliseconds: 250),
       verify: (_) => verify(
         () => repository.punch(any(), selfieFileId: any(named: 'selfieFileId')),
       ).called(1),

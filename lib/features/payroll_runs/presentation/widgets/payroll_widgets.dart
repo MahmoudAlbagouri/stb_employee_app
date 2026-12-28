@@ -168,6 +168,8 @@ class PayrollLineTile extends StatelessWidget {
                   '−${fmt.money(line.deductions)}',
                   colors.danger,
                 ),
+              if (line.prepaid > Decimal.zero)
+                _Figure('استلمه من قبل', fmt.money(line.prepaid)),
               if (line.absenceDays > 0)
                 _Figure('غياب', '${line.absenceDays} يوم', colors.warning),
             ],

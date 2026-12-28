@@ -65,6 +65,39 @@ class SalaryInfo extends Equatable {
   List<Object?> get props => [basic, allowances, total];
 }
 
+/// مكافأة اعتُمدت للموظف.
+class ProfileBonus extends Equatable {
+  const ProfileBonus({
+    required this.id,
+    required this.amount,
+    required this.isPaid,
+    this.payoutDate,
+    this.notes,
+  });
+
+  final String id;
+  final Decimal amount;
+  final DateTime? payoutDate;
+  final String? notes;
+
+  /// يحسبها السيرفر: سُجّل صرفها، أو صُرف مسير شهرها
+  final bool isPaid;
+
+  @override
+  List<Object?> get props => [id, amount, payoutDate, notes, isPaid];
+}
+
+/// مكافآته المعتمدة، الأحدث أولاً. المعلّقة والمرفوضة لا يرسلها السيرفر لصاحبها.
+class ProfileBonuses extends Equatable {
+  const ProfileBonuses({required this.total, required this.items});
+
+  final Decimal total;
+  final List<ProfileBonus> items;
+
+  @override
+  List<Object?> get props => [total, items];
+}
+
 /// ملف المستخدم الحالي. مستخدم بلا ملف موظف له اسم حسابه فقط.
 class EmployeeProfile extends Equatable {
   const EmployeeProfile({
@@ -87,6 +120,7 @@ class EmployeeProfile extends Equatable {
     this.contract,
     this.leaveBalance,
     this.salary,
+    this.bonuses,
   });
 
   final String displayName;
@@ -110,6 +144,9 @@ class EmployeeProfile extends Equatable {
   final ContractInfo? contract;
   final LeaveBalance? leaveBalance;
   final SalaryInfo? salary;
+
+  /// `null` لمستخدم بلا ملف موظف، أو سيرفر أقدم من الميزة
+  final ProfileBonuses? bonuses;
   final Decimal totalDebt;
   final int debtToSalaryRatio;
 
@@ -132,6 +169,7 @@ class EmployeeProfile extends Equatable {
     contract,
     leaveBalance,
     salary,
+    bonuses,
     totalDebt,
     debtToSalaryRatio,
   ];

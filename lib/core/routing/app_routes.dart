@@ -53,9 +53,12 @@ abstract final class AppRoutes {
   static const sentMessages = '/sent-messages';
   static const teamAttendance = '/team-attendance';
   static const orgChart = '/org-chart';
+  static const hrFollowup = '/hr-followup';
+  static const employees = '/employees';
 
   /// موظف في الهيكل التنظيمي
   static String employee(String id) => '$orgChart?open=$id';
+  static String employeeFile(String id) => '$employees/$id';
   static String payrollRun(String id) => '$payrollRuns/$id';
   static String purchase(String id) => '$purchases/$id';
   static String transfer(String id) => '$transfers/$id';

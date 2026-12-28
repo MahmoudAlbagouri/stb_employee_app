@@ -1,7 +1,7 @@
-import 'package:stb_core/error/app_failure.dart';
 import 'package:stb_core/network/api_client.dart';
 import 'package:stb_core/utils/json.dart';
 
+import '../../../core/labor/labor_labels.dart';
 import '../domain/employee_profile.dart';
 import '../domain/profile_repository.dart';
 
@@ -14,7 +14,7 @@ class ProfileRepositoryImpl implements ProfileRepository {
   Future<EmployeeProfile> me() async {
     final (json, labels) = await (
       _api.getMap('/profile/me'),
-      _laborLabels(),
+      fetchLaborLabels(_api),
     ).wait;
     final personal = json.obj('personal');
     final user = personal.obj('user');
@@ -43,18 +43,12 @@ class ProfileRepositoryImpl implements ProfileRepository {
       contract: _contract(hr.mapOrNull('contract')),
       leaveBalance: _leaveBalance(hr.mapOrNull('leaveBalance')),
       salary: _salary(financial.mapOrNull('salary')),
+      bonuses: employee == null
+          ? null
+          : _bonuses(financial.mapOrNull('bonuses')),
       totalDebt: summary.money('totalDebt'),
       debtToSalaryRatio: summary.integer('debtToSalaryRatio'),
     );
-  }
-
-  /// مسميات دولة الشركة. ملف الموظف لا يتوقف عليها: بدونها تُخفى سطورها.
-  Future<JsonMap> _laborLabels() async {
-    try {
-      return (await _api.getMap('/hr-settings/labor')).obj('labels');
-    } on AppFailure {
-      return const {};
-    }
   }
 
   /// بلا عقد يعيد السيرفر حالته فقط، بلا معرّف.
@@ -75,6 +69,23 @@ class ProfileRepositoryImpl implements ProfileRepository {
       totalAllowance: json.doubleOrNull('totalAllowance') ?? 0,
       consumedDays: json.doubleOrNull('consumedDays') ?? 0,
       remaining: json.doubleOrNull('remaining') ?? 0,
+    );
+  }
+
+  ProfileBonuses? _bonuses(JsonMap? json) {
+    if (json == null) return null;
+    return ProfileBonuses(
+      total: json.money('total'),
+      items: [
+        for (final row in json.mapList('items'))
+          ProfileBonus(
+            id: row.str('id'),
+            amount: row.money('amount'),
+            payoutDate: row.day('payoutDate'),
+            notes: row.strOrNull('notes'),
+            isPaid: row.flag('isPaid'),
+          ),
+      ],
     );
   }
 

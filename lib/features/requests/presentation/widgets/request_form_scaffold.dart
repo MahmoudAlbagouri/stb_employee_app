@@ -10,8 +10,8 @@ import '../../../employees/domain/employee_ref.dart';
 import 'eligibility_gate.dart';
 
 /// هيكل نماذج الطلبات: شريط الصفحة، المهلة، التمرير، زر الإرسال، وعرض النتيجة.
-/// يعود للصفحة السابقة بـ `true` عند النجاح.
-class RequestFormScaffold extends StatelessWidget {
+/// يعود للصفحة السابقة بـ `true` عند النجاح، ويسأل قبل الخروج بنموذج كُتب فيه.
+class RequestFormScaffold extends StatefulWidget {
   const RequestFormScaffold({
     required this.title,
     required this.formKey,
@@ -43,6 +43,24 @@ class RequestFormScaffold extends StatelessWidget {
   final List<Widget> children;
 
   @override
+  State<RequestFormScaffold> createState() => _RequestFormScaffoldState();
+}
+
+class _RequestFormScaffoldState extends State<RequestFormScaffold> {
+  var _isDirty = false;
+
+  Future<void> _confirmLeave() async {
+    final leave = await showConfirmSheet(
+      context,
+      title: 'الخروج بلا إرسال؟',
+      message: 'ما كتبته لم يُرسل وسيُمسح.',
+      confirmLabel: 'خروج بلا إرسال',
+      confirmVariant: StbButtonVariant.danger,
+    );
+    if (leave && mounted) Navigator.of(context).pop();
+  }
+
+  @override
   Widget build(BuildContext context) => MultiBlocProvider(
     providers: [
       BlocProvider(create: (_) => SubmitCubit()),
@@ -50,53 +68,64 @@ class RequestFormScaffold extends StatelessWidget {
         lazy: false,
         create: (_) {
           final cubit = EligibilityCubit(getIt());
-          if (employee == null) cubit.load();
+          if (widget.employee == null) cubit.load();
           return cubit;
         },
       ),
     ],
-    child: Scaffold(
-      appBar: StbPageBar(
-        title: title,
-        subtitle: employee == null ? null : 'عن ${employee!.name}',
-      ),
-      body: BlocConsumer<SubmitCubit, SubmitState>(
-        listener: (context, state) {
-          final failure = state.failure;
-          if (failure != null) context.showError(failure.message);
-          if (state.status == SubmitStatus.succeeded) {
-            context
-              ..showSuccess(successMessage)
-              ..pop(true);
-          }
-        },
-        builder: (context, state) {
-          final blocked = context.watch<EligibilityCubit>().blocks;
-          return Form(
-            key: formKey,
-            child: ListView(
-              padding: const EdgeInsets.all(StbSpace.s4),
-              children: [
-                const EligibilityNotice(),
-                ...children,
-                const SizedBox(height: StbSpace.s6),
-                StbButton(
-                  label: submitLabel,
-                  variant: submitVariant,
-                  isLoading: state.isSubmitting,
-                  onPressed: blocked || !canSubmit
-                      ? null
-                      : () {
-                          final action = onSubmit();
-                          if (action != null) {
-                            context.read<SubmitCubit>().run(action);
-                          }
-                        },
-                ),
-              ],
-            ),
-          );
-        },
+    child: PopScope(
+      canPop: !_isDirty,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _confirmLeave();
+      },
+      child: Scaffold(
+        appBar: StbPageBar(
+          title: widget.title,
+          subtitle: widget.employee == null
+              ? null
+              : 'عن ${widget.employee!.name}',
+        ),
+        body: BlocConsumer<SubmitCubit, SubmitState>(
+          listener: (context, state) {
+            final failure = state.failure;
+            if (failure != null) context.showError(failure.message);
+            if (state.status == SubmitStatus.succeeded) {
+              context
+                ..showSuccess(widget.successMessage)
+                ..pop(true);
+            }
+          },
+          builder: (context, state) {
+            final blocked = context.watch<EligibilityCubit>().blocks;
+            return Form(
+              key: widget.formKey,
+              onChanged: () {
+                if (!_isDirty) setState(() => _isDirty = true);
+              },
+              child: ListView(
+                padding: const EdgeInsets.all(StbSpace.s4),
+                children: [
+                  const EligibilityNotice(),
+                  ...widget.children,
+                  const SizedBox(height: StbSpace.s6),
+                  StbButton(
+                    label: widget.submitLabel,
+                    variant: widget.submitVariant,
+                    isLoading: state.isSubmitting,
+                    onPressed: blocked || !widget.canSubmit
+                        ? null
+                        : () {
+                            final action = widget.onSubmit();
+                            if (action != null) {
+                              context.read<SubmitCubit>().run(action);
+                            }
+                          },
+                  ),
+                ],
+              ),
+            );
+          },
+        ),
       ),
     ),
   );

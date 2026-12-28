@@ -24,9 +24,12 @@ class ManagementPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => BlocProvider(
-    create: (context) =>
-        ManagementCubit(getIt(), getIt(), () => context.read<Capabilities>())
-          ..load(),
+    create: (context) => ManagementCubit(
+      getIt(),
+      getIt(),
+      getIt(),
+      () => context.read<Capabilities>(),
+    )..load(),
     child: const _ManagementView(),
   );
 }
@@ -52,7 +55,7 @@ class _ManagementView extends StatelessWidget {
       await cubit.refresh();
     }
 
-    /// يختار الموظف ثم نوع الطلب: الطلب يمر بمسار اعتماده كأي طلب
+    // يختار الموظف ثم نوع الطلب: الطلب يمر بمسار اعتماده كأي طلب
     Future<void> register() async {
       final employee = await pickEmployee(context);
       if (employee == null || !context.mounted) return;
@@ -65,88 +68,121 @@ class _ManagementView extends StatelessWidget {
       if (sent) await approvals.refresh();
     }
 
-    final actions = <Widget>[
-      if (capabilities.seesDashboard)
-        _Action(
-          icon: LucideIcons.chartPie,
-          label: 'لوحة الشركة',
-          onTap: () => open(AppRoutes.dashboard),
-        ),
-      if (capabilities.seesCompanyRequests)
-        _Action(
-          icon: LucideIcons.clipboardList,
-          label: 'كل الطلبات',
-          onTap: () => open(AppRoutes.companyRequests),
-        ),
-      if (capabilities.seesTeamAttendance)
-        _Action(
-          icon: LucideIcons.fingerprint,
-          label: 'حضور الموظفين',
-          onTap: () => open(AppRoutes.teamAttendance),
-        ),
-      if (capabilities.reviewsTeam)
-        _Action(
-          icon: LucideIcons.star,
-          label: 'تقييم فريقي',
-          onTap: () => open(AppRoutes.teamReviews),
-        ),
-      if (capabilities.seesOrgChart)
-        _Action(
-          icon: LucideIcons.network,
-          label: 'الهيكل التنظيمي',
-          onTap: () => open(AppRoutes.orgChart),
-        ),
-      if (capabilities.registersRequests)
-        _Action(
-          icon: LucideIcons.clipboardPlus,
-          label: 'طلب عن موظف',
-          onTap: register,
-        ),
-      if (capabilities.managesDelegations)
-        _Action(
-          icon: LucideIcons.userCog,
-          label: 'التفويضات',
-          onTap: () => open(AppRoutes.companyDelegations),
-        ),
-      if (capabilities.seesPayrollRuns)
-        _Action(
-          icon: LucideIcons.wallet,
-          label: 'مسيرات الرواتب',
-          onTap: () => open(AppRoutes.payrollRuns),
-        ),
-      if (capabilities.approvesPurchases)
-        _Action(
-          icon: LucideIcons.shoppingCart,
-          label: 'اعتماد المشتريات',
-          count: counts.purchaseDrafts,
-          onTap: () => open(AppRoutes.purchases),
-        ),
-      if (capabilities.receivesTransfers)
-        _Action(
-          icon: LucideIcons.truck,
-          label: 'استلام التحويلات',
-          count: counts.transfersInTransit,
-          onTap: () => open(AppRoutes.transfers),
-        ),
-      if (capabilities.recordsExpenses)
-        _Action(
-          icon: LucideIcons.receipt,
-          label: 'سند صرف',
-          onTap: () => open(AppRoutes.newExpense),
-        ),
-      if (capabilities.sendsMessages)
-        _Action(
-          icon: LucideIcons.megaphone,
-          label: 'رسالة للموظفين',
-          onTap: () => open(AppRoutes.message),
-        ),
-      if (capabilities.managesUsers)
-        _Action(
-          icon: LucideIcons.userCog,
-          label: 'المستخدمون',
-          onTap: () => open(AppRoutes.users),
-        ),
+    // مجموعات بدل شبكة واحدة طويلة: مجموعة بلا إجراء لا يظهر عنوانها
+    final groups = <(String, List<Widget>)>[
+      (
+        'الموظفون',
+        [
+          if (capabilities.seesHrFollowup)
+            _Action(
+              icon: LucideIcons.listChecks,
+              label: 'محتاج متابعة',
+              count: counts.followups,
+              onTap: () => open(AppRoutes.hrFollowup),
+            ),
+          if (capabilities.seesEmployees)
+            _Action(
+              icon: LucideIcons.users,
+              label: 'الموظفون',
+              onTap: () => open(AppRoutes.employees),
+            ),
+          if (capabilities.seesTeamAttendance)
+            _Action(
+              icon: LucideIcons.fingerprint,
+              label: 'حضور الموظفين',
+              onTap: () => open(AppRoutes.teamAttendance),
+            ),
+          if (capabilities.seesOrgChart)
+            _Action(
+              icon: LucideIcons.network,
+              label: 'الهيكل التنظيمي',
+              onTap: () => open(AppRoutes.orgChart),
+            ),
+          if (capabilities.reviewsTeam)
+            _Action(
+              icon: LucideIcons.star,
+              label: 'تقييم فريقي',
+              onTap: () => open(AppRoutes.teamReviews),
+            ),
+          if (capabilities.sendsMessages)
+            _Action(
+              icon: LucideIcons.megaphone,
+              label: 'رسالة للموظفين',
+              onTap: () => open(AppRoutes.message),
+            ),
+        ],
+      ),
+      (
+        'الطلبات والرواتب',
+        [
+          if (capabilities.seesCompanyRequests)
+            _Action(
+              icon: LucideIcons.clipboardList,
+              label: 'كل الطلبات',
+              onTap: () => open(AppRoutes.companyRequests),
+            ),
+          if (capabilities.registersRequests)
+            _Action(
+              icon: LucideIcons.clipboardPlus,
+              label: 'طلب عن موظف',
+              onTap: register,
+            ),
+          if (capabilities.managesDelegations)
+            _Action(
+              icon: LucideIcons.userCog,
+              label: 'التفويضات',
+              onTap: () => open(AppRoutes.companyDelegations),
+            ),
+          if (capabilities.seesPayrollRuns)
+            _Action(
+              icon: LucideIcons.wallet,
+              label: 'مسيرات الرواتب',
+              onTap: () => open(AppRoutes.payrollRuns),
+            ),
+        ],
+      ),
+      (
+        'الشركة',
+        [
+          if (capabilities.seesDashboard)
+            _Action(
+              icon: LucideIcons.chartPie,
+              label: 'لوحة الشركة',
+              onTap: () => open(AppRoutes.dashboard),
+            ),
+          if (capabilities.approvesPurchases)
+            _Action(
+              icon: LucideIcons.shoppingCart,
+              label: 'اعتماد المشتريات',
+              count: counts.purchaseDrafts,
+              onTap: () => open(AppRoutes.purchases),
+            ),
+          if (capabilities.receivesTransfers)
+            _Action(
+              icon: LucideIcons.truck,
+              label: 'استلام التحويلات',
+              count: counts.transfersInTransit,
+              onTap: () => open(AppRoutes.transfers),
+            ),
+          if (capabilities.recordsExpenses)
+            _Action(
+              icon: LucideIcons.receipt,
+              label: 'سند صرف',
+              onTap: () => open(AppRoutes.newExpense),
+            ),
+          if (capabilities.managesUsers)
+            _Action(
+              icon: LucideIcons.userCog,
+              label: 'المستخدمون',
+              onTap: () => open(AppRoutes.users),
+            ),
+        ],
+      ),
     ];
+
+    // ما ينتظر قراره أولاً، وحين لا شيء تتقدم الإجراءات
+    final hasPending =
+        context.watch<ApprovalsCubit>().state.dataOrNull?.isNotEmpty ?? false;
 
     return Scaffold(
       appBar: const StbPageBar(title: 'الإدارة', subtitle: 'قراراتك وإجراءاتك'),
@@ -160,9 +196,16 @@ class _ManagementView extends StatelessWidget {
             StbSpace.s8,
           ),
           children: [
-            if (actions.isNotEmpty)
-              FadeSlideIn(child: StbGrid(columns: 3, children: actions)),
-            if (capabilities.seesApprovals) const _Pending(),
+            if (capabilities.seesApprovals && hasPending) const _Pending(),
+            for (final (title, actions) in groups)
+              if (actions.isNotEmpty) ...[
+                Padding(
+                  padding: const EdgeInsets.only(top: StbSpace.s3),
+                  child: SectionTitle(title),
+                ),
+                FadeSlideIn(child: StbGrid(columns: 3, children: actions)),
+              ],
+            if (capabilities.seesApprovals && !hasPending) const _Pending(),
           ],
         ),
       ),

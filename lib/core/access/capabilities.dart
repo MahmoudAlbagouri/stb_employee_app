@@ -136,6 +136,27 @@ class Capabilities extends Equatable {
       _canAll([AppPermissions.payrollView], AppFeatures.payroll) ||
       _canAll([AppPermissions.attendanceSummaryView], AppFeatures.attendance);
 
+  /// دليل الموظفين وملفاتهم
+  bool get seesEmployees => _picksEmployees;
+  bool get seesContracts =>
+      _canAll([AppPermissions.contractView], AppFeatures.contracts);
+  bool get seesSalaries =>
+      _canAll([AppPermissions.salaryView], AppFeatures.payroll);
+  bool get seesLeaves =>
+      _canAll([AppPermissions.leaveView], AppFeatures.leaves);
+
+  /// «محتاج متابعة»: كل قسم فيها بصلاحيته، وتكفي واحدة لتظهر
+  bool get seesHrFollowup =>
+      hasFeature(AppFeatures.employees) &&
+      [
+        AppPermissions.employeeView,
+        AppPermissions.contractView,
+        AppPermissions.salaryView,
+        AppPermissions.payrollView,
+        AppPermissions.advanceView,
+        AppPermissions.bonusView,
+      ].any(can);
+
   bool get seesPayrollRuns =>
       _canAll([AppPermissions.payrollView], AppFeatures.payroll);
 
@@ -185,6 +206,8 @@ class Capabilities extends Equatable {
       seesCompanyRequests ||
       seesOrgChart ||
       seesTeamAttendance ||
+      seesEmployees ||
+      seesHrFollowup ||
       registersRequests ||
       seesPayrollRuns ||
       sendsMessages ||

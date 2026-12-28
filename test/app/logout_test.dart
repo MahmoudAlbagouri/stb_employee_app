@@ -27,6 +27,7 @@ import 'package:stp_employee/features/auth/presentation/pages/login_page.dart';
 import 'package:stp_employee/features/company_overview/domain/company_overview.dart';
 import 'package:stp_employee/features/company_overview/presentation/company_overview_card.dart';
 import 'package:stp_employee/features/files/domain/files_repository.dart';
+import 'package:stp_employee/features/hr_followup/domain/hr_followup.dart';
 import 'package:stp_employee/features/notifications/domain/notifications_repository.dart';
 import 'package:stp_employee/features/notifications/presentation/bloc/notifications_bloc.dart';
 import 'package:stp_employee/features/profile/domain/profile_repository.dart';
@@ -60,6 +61,8 @@ class _Approvals with _Pending implements ApprovalsRepository {}
 class _Purchases with _Pending implements PurchasesRepository {}
 
 class _Transfers with _Pending implements TransfersRepository {}
+
+class _Followups with _Pending implements HrFollowupRepository {}
 
 class _Overview with _Pending implements CompanyOverviewRepository {}
 
@@ -129,6 +132,7 @@ void main() {
       ..registerSingleton<ApprovalsRepository>(_Approvals())
       ..registerSingleton<PurchasesRepository>(_Purchases())
       ..registerSingleton<TransfersRepository>(_Transfers())
+      ..registerSingleton<HrFollowupRepository>(_Followups())
       ..registerSingleton<CompanyOverviewRepository>(_Overview())
       ..registerSingleton<NotificationsRepository>(_Notifications())
       ..registerSingleton<FilesRepository>(_Files())

@@ -1,6 +1,8 @@
 import 'package:equatable/equatable.dart';
 import 'package:stb_core/utils/json.dart';
 
+import 'employee_file.dart';
+
 /// موظف في قائمة اختيار: لتسجيل طلب عنه، أو لرسالة تصله.
 class EmployeeRef extends Equatable {
   const EmployeeRef({
@@ -10,6 +12,7 @@ class EmployeeRef extends Equatable {
     this.jobTitle,
     this.departmentName,
     this.photoUrl,
+    this.phone,
     this.hasAccount = false,
   });
 
@@ -20,6 +23,7 @@ class EmployeeRef extends Equatable {
     jobTitle: json.strOrNull('jobTitle'),
     departmentName: json.mapOrNull('department')?.strOrNull('name'),
     photoUrl: json.mapOrNull('photo')?.strOrNull('url'),
+    phone: json.strOrNull('phone'),
     hasAccount: json.mapOrNull('user') != null,
   );
 
@@ -29,17 +33,24 @@ class EmployeeRef extends Equatable {
   final String? jobTitle;
   final String? departmentName;
   final String? photoUrl;
+  final String? phone;
 
   /// بلا حساب دخول: لا تصله الرسائل
   final bool hasAccount;
 
   String get subtitle => [?jobTitle, ?departmentName].join(' · ');
 
-  bool matches(String query) =>
-      query.isEmpty ||
-      name.contains(query) ||
-      (code?.contains(query) ?? false) ||
-      (departmentName?.contains(query) ?? false);
+  bool matches(String query) {
+    final text = query.trim().toLowerCase();
+    return text.isEmpty ||
+        [
+          name,
+          ?code,
+          ?phone,
+          ?jobTitle,
+          ?departmentName,
+        ].any((field) => field.toLowerCase().contains(text));
+  }
 
   @override
   List<Object?> get props => [
@@ -49,6 +60,7 @@ class EmployeeRef extends Equatable {
     jobTitle,
     departmentName,
     photoUrl,
+    phone,
     hasAccount,
   ];
 }
@@ -56,4 +68,7 @@ class EmployeeRef extends Equatable {
 abstract interface class EmployeesRepository {
   /// الموظفون النشطون في فروع المستخدم.
   Future<List<EmployeeRef>> active();
+
+  /// ملف موظف بصلاحية عرض الموظفين.
+  Future<EmployeeFile> file(String id);
 }

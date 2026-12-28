@@ -174,11 +174,12 @@ void main() {
       ).run('p1');
 
       expect(detail.run.employees, 2);
-      // التأمينات والضريبة من الخصومات: الأساسي والبدلات ناقصها = الصافي
-      expect(detail.run.totalDeductions, Decimal.fromInt(1100));
+      // التأمينات والضريبة من الخصومات، وما استلمه من قبل منفصل عنها
+      expect(detail.run.totalDeductions, Decimal.fromInt(900));
       expect(detail.lines.first.employeeName, 'ب');
       expect(detail.lines.last.allowances, Decimal.fromInt(1000));
-      expect(detail.lines.last.deductions, Decimal.fromInt(1100));
+      expect(detail.lines.last.deductions, Decimal.fromInt(900));
+      expect(detail.lines.last.prepaid, Decimal.fromInt(200));
     });
 
     test('deleting a draft sends DELETE to the run', () async {

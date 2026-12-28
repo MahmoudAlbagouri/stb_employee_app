@@ -33,6 +33,9 @@ abstract final class AppPermissions {
   static const orgChartView = 'view_org_chart';
   static const attendanceSummaryView = 'view_attendance_summary';
 
+  static const contractView = 'view_contracts';
+  static const salaryView = 'view_salaries';
+
   static const payrollView = 'view_payroll';
   static const payrollGenerate = 'generate_payroll';
   static const payrollDelete = 'delete_payroll';
@@ -69,6 +72,7 @@ abstract final class AppFeatures {
   static const attendance = 'attendance_module';
   static const mobileAttendance = 'mobile_attendance';
   static const payroll = 'payroll_module';
+  static const contracts = 'contracts_module';
   static const leaves = 'leaves_module';
   static const advances = 'advances_module';
   static const loans = 'loans_module';
